@@ -9,18 +9,23 @@ import { trapDialogTabKey } from "../services/modalFocus";
 export function AnalyticsNotice({ locale }: { locale: Locale }) {
   const text = messages[locale];
   const [isOpen, setIsOpen] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const dialogRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   const closeNotice = useCallback(() => {
     dismissAnalyticsNotice(getLocalStorage());
     setIsOpen(false);
+    setSummaryOpen(false);
   }, []);
 
   useEffect(() => {
     if (!shouldShowAnalyticsNotice(getLocalStorage())) return;
 
-    const frame = window.requestAnimationFrame(() => setIsOpen(true));
+    const frame = window.requestAnimationFrame(() => {
+      if (window.matchMedia?.("(max-width: 720px)").matches) setSummaryOpen(true);
+      else setIsOpen(true);
+    });
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
@@ -55,6 +60,16 @@ export function AnalyticsNotice({ locale }: { locale: Locale }) {
       <button className="analytics-info-button" type="button" onClick={() => setIsOpen(true)}>
         {text.analyticsInfoButton}
       </button>
+      {summaryOpen && !isOpen && (
+        <aside className="analytics-mobile-summary" aria-label={text.analyticsNoticeTitle}>
+          <button type="button" onClick={() => setIsOpen(true)}>
+            {text.analyticsInfoButton}
+          </button>
+          <button type="button" aria-label={text.closeAnalyticsNotice} onClick={closeNotice}>
+            ×
+          </button>
+        </aside>
+      )}
       {isOpen && (
         <div
           className="settings-backdrop"
